@@ -133,8 +133,6 @@ body {
 
 .btn.ghost:hover { background: rgba(255, 255, 255, .24); }
 
-.csv-load { display: inline-block; }
-
 /* ---------- layout ---------- */
 main {
   max-width: 1240px;

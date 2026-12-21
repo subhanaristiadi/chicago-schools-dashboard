@@ -35,7 +35,7 @@ Nine sections walk through the story:
 - **Columns used:** 8 climate scores, 11 outcome metrics, identifiers, latitude/longitude, community area
 - **Missing values:** `"NDA"`, `"N/A"`, and blank cells are coerced to `null` at load time. No imputation. Every chart displays the *n* of complete cases it actually used.
 - **Percent-text handling:** Columns like `"95.5%"` are stripped of `%` and parsed; non-numeric tokens become `null`.
-- **Bundled data:** The 566-row dataset is embedded in `data.js` so the page works with a double-click — no server, no fetch. A **"Load own CSV"** button in the header lets you swap in a file with the same column layout.
+- **Bundled data:** The 566-row dataset is embedded in `data.js` so the page works with a double-click — no server, no fetch.
 
 ### Quick data profile (unfiltered)
 
@@ -57,18 +57,12 @@ Nine sections walk through the story:
 No build step, no dependencies to install.
 
 ```bash
-# Option A — just open it
 open index.html          # macOS
 start index.html         # Windows
 xdg-open index.html      # Linux
-
-# Option B — serve with a local server (needed for the CSV upload button)
-npx http-server . -o
-# or
-python -m http.server 8080
 ```
 
-> **Note:** The "Load own CSV" button uses the `FileReader` API, which works fine over `http(s)://` but is blocked by most browsers when the page is opened directly via `file://`. The map tiles also require a network connection; offline, the community-area table still works.
+> **Note:** The map tiles require a network connection; offline, the community-area table still works.
 
 ---
 
@@ -104,7 +98,7 @@ The code is organized into five clearly commented layers so it's easy to walk th
 2. **Statistics helpers** – `mean`, `pearson`, `quantile`, `featureImportance` (random forest)
 3. **State + filtering** – `applyFilters()` is the single source of truth; every renderer receives the filtered scope
 4. **Renderers** – one function per dashboard section (`renderKPIs`, `renderScatter`, `renderHeatmap`, `renderPredictors`, `renderQuartiles`, `renderOutliers`, `renderMap`, `renderInsights`)
-5. **Wiring** – `init()`, event listeners, CSV upload handler, tooltip system
+5. **Wiring** — `init()`, event listeners, tooltip system
 
 ---
 

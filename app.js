@@ -9,7 +9,7 @@
      2. Statistics helpers -> mean / std / pearson / quantile / random-forest importance
      3. State + filtering  -> applyFilters() drives every chart
      4. Renderers          -> one function per dashboard section
-     5. Wiring            -> init(), event listeners, CSV upload
+     5. Wiring            -> init(), event listeners
    ============================================================================ */
 (function () {
   'use strict';
@@ -825,94 +825,6 @@
       document.querySelectorAll('.ca-toggle button').forEach(x => x.classList.toggle('active', x === b));
       renderMap();
     }));
-
-    // Optional: load a different CSV with the same layout.
-    $('csv-file').addEventListener('change', e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rec = buildRecords(String(reader.result));
-        if (rec.length) {
-          SCHOOLS = rec;
-          populateFilters();
-          if (map) initMap(); // recenter if needed
-          renderAll();
-        } else {
-          alert('Could not parse that file — expected the same column layout as chicago_public_schools.csv.');
-        }
-      };
-      reader.readAsText(f, 'utf-8');
-    });
-  }
-
-  /* ---- Minimal CSV -> records builder (mirrors the bundled data.js schema) ---- */
-  const COL = {
-    id: 'School ID', name: 'Name of School', level: 'Elementary, Middle, or High School',
-    ca: 'Community Area Name', lat: 'Latitude', lon: 'Longitude',
-    safety: 'Safety Score', environment: 'Environment Score', familyInvolve: 'Family Involvement Score',
-    parentEngage: 'Parent Engagement Score', parentEnv: 'Parent Environment Score',
-    studAttend: 'Average Student Attendance', misconduct: 'Rate of Misconducts (per 100 students)',
-    teacherAttend: 'Average Teacher Attendance', instruction: 'Instruction Score',
-    isatVAMath: 'ISAT Value Add Math', isatVAre: 'ISAT Value Add Read',
-    isatExMath: 'ISAT Exceeding Math %', isatExRead: 'ISAT Exceeding Reading %',
-    gr35Math: 'Gr3-5 Grade Level Math %', gr35Read: 'Gr3-5 Grade Level Read %',
-    gradRate: 'Graduation Rate %', collegeRate: 'College Enrollment Rate %',
-    onTrack: 'Freshman on Track Rate %', act: '11th Grade Average ACT (2011)'
-  };
-
-  function buildRecords(text) {
-    const lines = text.replace(/\r\n/g, '\n').split('\n').filter(l => l.length);
-    if (lines.length < 2) return [];
-    const header = parseCSVLine(lines[0]).map(h => h.trim());
-    const idx = {};
-    Object.values(COL).forEach(nm => { idx[nm] = header.findIndex(h => h === nm); });
-    if (idx.name < 0 || idx.level < 0) return [];
-    const out = [];
-    for (let i = 1; i < lines.length; i++) {
-      const row = parseCSVLine(lines[i]);
-      const get = nm => idx[nm] != null && idx[nm] >= 0 ? row[idx[nm]] : '';
-      const rec = {
-        id: clean(get(COL.id)), name: clean(get(COL.name)), level: clean(get(COL.level)),
-        ca: clean(get(COL.ca))
-      };
-      rec.lat = toFloat(get(COL.lat));
-      rec.lon = toFloat(get(COL.lon));
-      Object.keys(COL).forEach(k => {
-        if (['lat', 'lon', 'id', 'name', 'level', 'ca'].includes(k)) return;
-        rec[k] = toNumber(get(COL[k]));
-      });
-      out.push(rec);
-    }
-    return out;
-  }
-
-  function clean(s) { return String(s == null ? '' : s).trim(); }
-  function toFloat(s) { const v = clean(s); return v ? parseFloat(v) : null; }
-  function toNumber(s) {
-    let v = clean(s);
-    if (!v || v === 'NDA' || v === 'N/A') return null;
-    v = v.replace('%', '');
-    const n = parseFloat(v);
-    return isFinite(n) ? n : null;
-  }
-
-  // RFC-4180-ish line parser (handles quoted fields with embedded commas).
-  function parseCSVLine(line) {
-    const out = []; let cur = '', q = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (q) {
-        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
-        else cur += ch;
-      } else {
-        if (ch === '"') q = true;
-        else if (ch === ',') { out.push(cur); cur = ''; }
-        else cur += ch;
-      }
-    }
-    out.push(cur);
-    return out;
   }
 
   function init() {
