@@ -4,6 +4,8 @@
 
 **[Live demo →](https://subhanaristiadi.github.io/chicago-schools-dashboard/)**
 
+**Companion analysis notebook:** [`Chicago Public Schools - Dashboard Analysis.ipynb`](./Chicago%20Public%20Schools%20-%20Dashboard%20Analysis.ipynb) — executed end to end; reproduces every statistic and chart from [`data/chicago_public_schools.csv`](./data/chicago_public_schools.csv) using the same definitions as `app.js`.
+
 ---
 
 ## What it does
@@ -78,8 +80,21 @@ chicago-schools-dashboard/
 ├── app.js          # All dashboard logic (~900 lines, organized in 5 layers)
 ├── style.css       # Light-theme CSS, responsive grid, chart/table/map styles
 ├── data.js         # Auto-generated dataset (566 records, ~282 KB)
+├── Chicago Public Schools - Dashboard Analysis.ipynb  # Companion Python analysis (41 cells)
+├── data/
+│   └── chicago_public_schools.csv  # Raw 2011–2012 dataset (566 rows × 79 columns)
+├── requirements.txt
 └── README.md       # ← you are here
 ```
+
+### Run the companion notebook
+
+```bash
+pip install -r requirements.txt
+jupyter notebook "Chicago Public Schools - Dashboard Analysis.ipynb"
+```
+
+Run it from the repository root: the notebook reads `data/chicago_public_schools.csv` relative to its working directory and runs all cells without errors.
 
 ### `app.js` architecture
 
