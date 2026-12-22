@@ -71,6 +71,7 @@
   ];
 
   const LEVEL_COLORS = { ES: '#2563eb', MS: '#16a34a', HS: '#f97316' };
+  const LEVEL_COLORS_DARK = { ES: '#60a5fa', MS: '#4ade80', HS: '#fb923c' };
   const LEVEL_NAMES  = { ES: 'Elementary', MS: 'Middle', HS: 'High' };
 
   function avgPair(a, b) {
@@ -274,6 +275,47 @@
 
   function setNote(id, html) { const el = $(id); if (el) el.innerHTML = html; }
 
+  /* ---- Theme (light / dark) ---- */
+  const THEME_KEY = 'cps-dashboard-theme';
+  const HEAT_STYLE = {
+    light: { pos: [37, 99, 235], neg: [234, 88, 12], mid: [255, 255, 255] },
+    dark:  { pos: [59, 130, 246], neg: [234, 88, 12], mid: [17, 26, 46] }
+  };
+  const MAP_SCALE = {
+    light: { lo: [219, 190, 254], hi: [30, 58, 138] },
+    dark:  { lo: [100, 116, 139], hi: [147, 197, 253] }
+  };
+
+  function isDark() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
+  function levelColor(lv) {
+    const colors = isDark() ? LEVEL_COLORS_DARK : LEVEL_COLORS;
+    return colors[lv] || '#94a3b8';
+  }
+
+  function updateThemeToggle() {
+    const btn = $('theme-toggle');
+    if (!btn) return;
+    const dark = isDark();
+    const text = dark ? 'Light mode' : 'Dark mode';
+    const label = $('theme-toggle-label');
+    if (label) label.textContent = text;
+    btn.title = 'Switch to ' + text.toLowerCase();
+    btn.setAttribute('aria-label', 'Switch to ' + text.toLowerCase());
+  }
+
+  function setTheme(theme, persist) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    }
+    updateThemeToggle();
+    renderAll();
+  }
+
   /* ---- SECTION 1 · KPI cards ---- */
   function renderKPIs(scope) {
     const cnt = scope.length;
@@ -332,7 +374,7 @@
     svg += '<g>';
     pairs.forEach((s, i) => {
       svg += '<circle class="dot" data-i="' + i + '" cx="' + X(s.safety).toFixed(1) + '" cy="' + Y(s.instruction).toFixed(1)
-        + '" r="4" fill="' + (LEVEL_COLORS[s.level] || '#94a3b8') + '" fill-opacity="0.72"></circle>';
+        + '" r="4" fill="' + levelColor(s.level) + '" fill-opacity="0.72"></circle>';
     });
     svg += '</g>';
 
@@ -355,7 +397,7 @@
     // Level legend + R readout.
     let legend = '<div class="level-legend">';
     ['ES', 'MS', 'HS'].forEach(lv => {
-      legend += '<span><span class="sw" style="background:' + LEVEL_COLORS[lv] + '"></span>'
+      legend += '<span><span class="sw" style="background:' + levelColor(lv) + '"></span>'
         + LEVEL_NAMES[lv] + ' (' + pairs.filter(s => s.level === lv).length + ')</span>';
     });
     legend += '<span style="margin-left:auto">Trend r = <b>' + (p.r == null ? '—' : p.r.toFixed(2)) + '</b></span></div>';
@@ -396,8 +438,7 @@
   function svgTrendline(lr, X, Y, x0, x1) {
     if (!lr) return '';
     const ya = lr.intercept + lr.slope * x0, yb = lr.intercept + lr.slope * x1;
-    return '<line x1="' + X(x0) + '" y1="' + Y(ya) + '" x2="' + X(x1) + '" y2="' + Y(yb)
-      + '" stroke="#111827" stroke-width="1.6" stroke-dasharray="6 5" opacity="0.65"/>';
+    return '<line class="trend-line" x1="' + X(x0) + '" y1="' + Y(ya) + '" x2="' + X(x1) + '" y2="' + Y(yb) + '"/>';
   }
 
   function svgAxisLabels(X, Y, x0, x1, y0, y1, M, iw, ih) {
@@ -453,16 +494,32 @@
     });
   }
 
+  function relativeLuminance(c) {
+    const ch = c.map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+
+  function inkOn(rgb) {
+    const L = relativeLuminance(rgb);
+    const darkL = relativeLuminance([15, 23, 42]); // #0f172a
+    const cDark = (L + 0.05) / (darkL + 0.05);
+    const cWhite = 1.05 / (L + 0.05);
+    return cWhite >= cDark ? '#ffffff' : '#0f172a';
+  }
+
   function heatCell(r, n, ci) {
     if (r == null) {
-      return '<div class="cell" data-ci="' + ci + '" style="background:#f3f4f6;color:#9ca3af">—</div>';
+      return '<div class="cell" data-ci="' + ci + '" style="background:var(--cell-empty);color:var(--faint)">—</div>';
     }
-    const base = r >= 0 ? [37, 99, 235] : [234, 88, 12];
-    const white = [255, 255, 255];
-    const t = Math.min(1, Math.abs(r)) * 0.92;
-    const c = white.map((w, i) => Math.round(w + (base[i] - w) * t));
-    const dark = t > 0.45;
-    return '<div class="cell" data-ci="' + ci + '" style="background:rgb(' + c.join(',') + ');color:' + (dark ? '#fff' : '#1f2937') + '">'
+    const dark = isDark();
+    const pal = dark ? HEAT_STYLE.dark : HEAT_STYLE.light;
+    const base = r >= 0 ? pal.pos : pal.neg;
+    const t = Math.min(1, Math.abs(r)) * (dark ? 0.85 : 0.92);
+    const c = pal.mid.map((m, i) => Math.round(m + (base[i] - m) * t));
+    return '<div class="cell" data-ci="' + ci + '" style="background:rgb(' + c.join(',') + ');color:' + inkOn(c) + '">'
       + (r >= 0 ? '+' : '') + r.toFixed(2) + '<span class="sub">n=' + n + '</span></div>';
   }
 
@@ -630,9 +687,10 @@
     $('ca-metric-name').textContent = m.label;
 
     // Legend.
+    const scale = isDark() ? MAP_SCALE.dark : MAP_SCALE.light;
     $('map-legend').innerHTML =
       '<div>Scale (' + (m.higherBetter ? 'higher = better' : 'higher = worse') + ')</div>'
-      + '<div class="grad" style="--lo:#dbeafe;--hi:#1e3a8a"></div>'
+      + '<div class="grad" style="--lo:rgb(' + scale.lo.join(',') + ');--hi:rgb(' + scale.hi.join(',') + ')"></div>'
       + '<div class="grad-labels"><span>' + fmt(min, m.key === 'act' || m.key === 'studAttend' ? 1 : 0) + '</span>'
       + '<span>' + fmt(max, m.key === 'act' || m.key === 'studAttend' ? 1 : 0) + '</span></div>'
       + '<div style="font-size:11px">n = ' + values.length + ' schools with data</div>';
@@ -643,7 +701,7 @@
         const v = m.get(s);
         if (v == null || s.lat == null || s.lon == null) return;
         const t = max === min ? 0.5 : (v - min) / (max - min);
-        const color = lerpColor([219, 190, 254], [30, 58, 138], t); // light -> dark blue
+        const color = lerpColor(scale.lo, scale.hi, t);
         L.circleMarker([s.lat, s.lon], {
           radius: 4, color: '#fff', weight: 0.6,
           fillColor: color, fillOpacity: 0.78
@@ -825,13 +883,34 @@
       document.querySelectorAll('.ca-toggle button').forEach(x => x.classList.toggle('active', x === b));
       renderMap();
     }));
+
+    // Light / dark theme toggle.
+    const themeBtn = $('theme-toggle');
+    if (themeBtn) themeBtn.addEventListener('click', () => {
+      setTheme(isDark() ? 'light' : 'dark', true);
+    });
   }
 
   function init() {
+    if (!document.documentElement.getAttribute('data-theme')) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+    updateThemeToggle();
     populateFilters();
     bindEvents();
     initMap();
     renderAll();
+    // Follow system light/dark changes until the user picks a theme explicitly.
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = e => {
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+        if (saved !== 'dark' && saved !== 'light') setTheme(e.matches ? 'dark' : 'light', false);
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

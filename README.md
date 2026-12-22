@@ -63,6 +63,8 @@ xdg-open index.html      # Linux
 ```
 
 > **Note:** The map tiles require a network connection; offline, the community-area table still works.
+>
+> **Light / dark mode:** Use the toggle in the header to switch themes. The dashboard follows your system preference by default and remembers your choice in `localStorage` (`cps-dashboard-theme`).
 
 ---
 
@@ -72,7 +74,7 @@ xdg-open index.html      # Linux
 chicago-schools-dashboard/
 ├── index.html      # Single-page markup, loads everything in order
 ├── app.js          # All dashboard logic (~900 lines, organized in 5 layers)
-├── style.css       # Light-theme CSS, responsive grid, chart/table/map styles
+├── style.css       # CSS with light and dark themes, responsive grid, chart/table/map styles
 ├── data.js         # Auto-generated dataset (566 records, ~282 KB)
 ├── Chicago Public Schools - Dashboard Analysis.ipynb  # Companion Python analysis (41 cells)
 ├── data/
@@ -140,7 +142,7 @@ Only 11 middle schools report card data. Any MS-only statistic is fragile and sh
 | Charts | Inline SVG / HTML (no chart library) | Full control over tooltips, labels, and layout |
 | Map | [Leaflet 1.9.4](https://leafletjs.com/) (CDN) | Open-source, no API key, works on GitHub Pages |
 | Tiles | OpenStreetMap | Free, no attribution issues |
-| Styling | Hand-written CSS, CSS Grid + Flexbox | Light theme, responsive, no framework |
+| Styling | Hand-written CSS, CSS Grid + Flexbox | Light and dark themes, responsive, no framework |
 | Deploy | GitHub Pages | Static site, no server, no build step |
 
 ---
