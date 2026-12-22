@@ -64,7 +64,7 @@ xdg-open index.html      # Linux
 
 > **Note:** The map tiles require a network connection; offline, the community-area table still works.
 >
-> **Light / dark mode:** Use the toggle in the header to switch themes. The dashboard follows your system preference by default and remembers your choice in `localStorage` (`cps-dashboard-theme`).
+> **Light / dark mode:** Use the toggle in the header to switch themes. The dashboard starts in light mode and remembers your choice in `localStorage` (`cps-dashboard-theme`).
 
 ---
 
@@ -154,6 +154,7 @@ To swap in a different year's CPS data:
 1. Edit the column mappings at the top of `app.js` (the `CLIMATE`, `OUTCOMES`, and `METRICS` arrays).
 2. Regenerate `data.js` from the new CSV (the original generator was a small Python script; the schema is one JSON object per row).
 3. If the new dataset has a different level breakdown or community-area list, update the filter dropdowns (they're auto-populated from the data, so usually no changes needed).
+4. Bump the `?v=` number in `index.html` for each asset you changed (`style.css?v=`, `app.js?v=`, `data.js` if edited). GitHub Pages caches files for up to 10 minutes; the query string forces browsers to fetch the new copy.
 
 ---
 

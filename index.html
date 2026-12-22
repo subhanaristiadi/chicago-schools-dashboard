@@ -8,19 +8,19 @@
   <!-- Leaflet (map) from CDN; dashboard degrades gracefully if offline -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-  <!-- Apply the saved (or system) theme before first paint to avoid a flash. -->
+  <!-- Apply the saved theme before first paint to avoid a flash. Light by default. -->
   <script>
     (function () {
+      var theme = 'light';
       try {
-        var saved = localStorage.getItem('cps-dashboard-theme');
-        var theme = (saved === 'dark' || saved === 'light') ? saved
-          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', theme);
+        if (localStorage.getItem('cps-dashboard-theme') === 'dark') theme = 'dark';
       } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
 
-  <link rel="stylesheet" href="style.css" />
+  <!-- ?v= is bumped when a file changes, to bypass GitHub Pages cache. -->
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
 
@@ -249,6 +249,6 @@
        generated from data/chicago_public_schools.csv (566 rows). -->
   <script src="data.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

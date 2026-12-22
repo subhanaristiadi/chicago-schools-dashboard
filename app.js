@@ -900,17 +900,6 @@
     bindEvents();
     initMap();
     renderAll();
-    // Follow system light/dark changes until the user picks a theme explicitly.
-    if (window.matchMedia) {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const onChange = e => {
-        let saved = null;
-        try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
-        if (saved !== 'dark' && saved !== 'light') setTheme(e.matches ? 'dark' : 'light', false);
-      };
-      if (mq.addEventListener) mq.addEventListener('change', onChange);
-      else if (mq.addListener) mq.addListener(onChange);
-    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
